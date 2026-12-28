@@ -6,6 +6,8 @@
 
 Rubble Lab is a Mac app for training and planning. It compares 17 kinds of robot on the same site, explains which one to send, and plays the deployment live.
 
+[Watch the demo video (2:26)](https://youtu.be/DH3gT184YQA)
+
 > **It is a simulator, not a safety tool.** The built-in robot limits and the way rubble behaves are example values, not measurements. The practice sites and the ruins around them are computer-made. No real robot is connected. Never use it to decide whether a real structure is safe.
 
 ## What it does
