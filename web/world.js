@@ -11,7 +11,7 @@ export const at3 = (x, y, z) => new Vector3(x - 12, z, 8 - y); // engine metres 
 let bytes = 0; export const progress = { on: () => {} };
 async function get(url) { const r = await fetch(new URL(url, import.meta.url)); if (!r.ok) throw new Error(`Could not load ${url}. Check your connection and reload.`); return r; }
 async function bin(url) { const r = await get(url), all = []; const rd = r.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; all.push(value); bytes += value.length; progress.on(bytes); } const b = new Blob(all); if (new Uint8Array(await b.slice(0, 2).arrayBuffer())[0] !== 0x1f) return b.arrayBuffer(); return new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }
-export async function pack(name) { const [j, b] = await Promise.all([get(`data/${name}.json`).then(r => r.json()), bin(`data/${name}.bin.gz`)]); return { ...j, buf: b }; }
+export async function pack(name) { const [j, b] = await Promise.all([get(`data/${name}.json`).then(r => r.json()), bin(`data/${name}.bin.gz?v=2`)]); return { ...j, buf: b }; }
 export function geometry(m, buf) { // unpack one mesh: positions were stored as 16 bits inside the mesh's own box
   const q = new Uint16Array(buf, m.pos, m.n * 3), p = new Float32Array(m.n * 3); for (let i = 0; i < p.length; i++) { const k = i % 3; p[i] = m.min[k] + q[i] / 65535 * m.size[k]; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(buf, m.nor, m.n * 4), 4, true));
@@ -103,7 +103,7 @@ export class World {
   // ---- sites
   files = {}; async build(s, model) { // s: the site as the engine sees it
     const id = s.id; const stamp = this.stamp = {}; let P = null; if (!s.scan) { P = this.files[id] ??= pack(id); P = await P; } if (this.stamp !== stamp) return false; this.clear(); this.data = s; this.h = Float32Array.from(s.h, v => v / 1000); this.off = s.off; this.sets = []; if (s.scan) this.scanned(s, model); else {
-      const shapes = P.shapes.map(m => ({ g: geometry(m, P.buf), m: m.subs.map(q => mat(q.mat)) })); for (const q of P.parts) { const S = shapes[q.mesh], o = new THREE.Mesh(S.g, S.m); o.position.fromArray(q.p); o.quaternion.fromArray(q.q); o.scale.fromArray(q.s); o.receiveShadow = true; o.userData.cast = q.name !== 'Outside'; this.site.add(o); if (q.name === 'Outside') this.out = S.g.attributes.position; }
+      const shapes = P.shapes.map(m => ({ g: geometry(m, P.buf), m: m.subs.map(q => mat(q.mat)) })); for (const q of P.parts) { const S = shapes[q.mesh], o = new THREE.Mesh(S.g, S.m); o.position.fromArray(q.p); o.quaternion.fromArray(q.q); o.scale.fromArray(q.s); o.receiveShadow = true; o.userData.cast = q.name !== 'Outside'; o.userData.near = q.name === 'Outside'; o.userData.ground = q.name === 'Outside' || q.name === 'Ground'; o.userData.skip = q.name === 'Frame' || /LOD[1-9]/.test(q.name); this.site.add(o); if (q.name === 'Outside') this.out = S.g.attributes.position; }
       for (const q of P.sets) this.place(q, P.buf);
     } this.bake(); this.eye.set(1e9, 0, 0); return true;
   }
@@ -112,8 +112,8 @@ export class World {
     const n = q.count, f = new Float32Array(buf, q.at, n * 7), sh = new Int16Array(buf, q.at, n * 14), M = new Float32Array(n * 16), rad = new Float32Array(n), m = new THREE.Matrix4(), p = new Vector3(), r = new THREE.Quaternion(), s = new Vector3(), H = THREE.DataUtils.fromHalfFloat, K = this.kit[q.piece], u = new Uint16Array(buf, q.at, n * 14);
     for (let i = 0; i < n; i++) { p.set(f[i * 7], f[i * 7 + 1], f[i * 7 + 2]); r.set(sh[i * 14 + 6] / 32767, sh[i * 14 + 7] / 32767, sh[i * 14 + 8] / 32767, sh[i * 14 + 9] / 32767).normalize(); s.set(H(u[i * 14 + 10]), H(u[i * 14 + 11]), H(u[i * 14 + 12])); m.compose(p, r, s).toArray(M, i * 16); rad[i] = K.size * Math.max(Math.abs(s.x), Math.abs(s.y), Math.abs(s.z)) * .5; }
     const make = (P, cap) => { const o = new THREE.InstancedMesh(P.geo, P.mats, cap); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.count = 0; o.frustumCulled = false; o.receiveShadow = true; this.site.add(o); return o; };
-    this.sets.push({ M, rad, n, far: make(K.far, n), near: make(K.near, Math.min(n, 420)), turn: K.size > 1.2 ? .55 : K.size > .5 ? .8 : 1.8, tiny: K.size < .16, shadow: q.shadow });
-    if (q.shadow) { const o = new THREE.InstancedMesh(K.far.geo, K.far.mats, n); o.instanceMatrix.array.set(M); o.castShadow = true; o.frustumCulled = false; this.casters.add(o); }
+    this.sets.push({ M, rad, n, far: make(K.far, n), near: make(K.near, Math.min(n, 420)), turn: K.size > 1.2 ? .55 : K.size > .5 ? .8 : 1.8, tiny: K.size < .16, shadow: q.shadow, piece: q.piece, name: K.name });
+    if (q.shadow) { const o = new THREE.InstancedMesh(K.far.geo, K.far.mats, n); o.instanceMatrix.array.set(M); o.castShadow = true; o.frustumCulled = false; this.casters.add(o); this.sets.at(-1).cast = o; }
   }
   bake() { const S = this.site.children; S.forEach(o => { o.castShadow = !!o.userData.cast; }); this.casters.visible = true; this.actors && (this.actors.visible = false); this.sun.shadow.needsUpdate = true; this.sun2.shadow.autoUpdate = false; const t = new THREE.WebGLRenderTarget(4, 4), c = new THREE.PerspectiveCamera(1, 1, .01, .02); c.position.y = 300; this.gl.setRenderTarget(t); this.gl.render(this.scene, c); this.gl.setRenderTarget(null); t.dispose(); S.forEach(o => { o.castShadow = false; }); this.casters.visible = false; this.actors && (this.actors.visible = true); this.sun2.shadow.autoUpdate = true; }
   scanned(s, model) {
