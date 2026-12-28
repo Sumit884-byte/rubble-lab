@@ -6,7 +6,7 @@
 
 Rubble Lab runs in any current web browser, on any computer with a working graphics chip, with nothing to install. It is made for training and planning. It compares 17 kinds of robot on the same site, explains which one to send, and plays the deployment live.
 
-**[Open Rubble Lab](https://rubble-lab.vercel.app)** · [Watch the demo video](https://youtu.be/tvS0_zVJfdo)
+**[Open Rubble Lab](https://rubble-lab.vercel.app)** · [Watch the demo video](https://youtu.be/M7dnzxb86jg)
 
 > **It is a simulator, not a safety tool.** The built-in robot limits and the way rubble behaves are example values, not measurements. The practice sites and the ruins around them are computer-made. No real robot is connected. Never use it to decide whether a real structure is safe.
 
