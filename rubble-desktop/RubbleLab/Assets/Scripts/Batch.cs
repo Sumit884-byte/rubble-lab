@@ -12,6 +12,7 @@ public class Batch {
         c.b.Encapsulate(new Bounds(at, Vector3.one * (p.size.magnitude * Mathf.Max(m.GetColumn(0).magnitude, m.GetColumn(1).magnitude, m.GetColumn(2).magnitude) * 2)));
         var g = (Turn(p), shadow); if (!c.groups.TryGetValue(g, out var q)) c.groups[g] = q = new Group { turn = g.Item1, shadow = shadow }; if (!q.sets.TryGetValue(p, out var s)) q.sets[p] = s = new Set { p = p }; s.all.Add(m); s.a = null; Count++; Tris += p.tris;
     }
+    public IEnumerable<(Piece p, Matrix4x4 m, bool shadow)> All => cells.Values.SelectMany(c => c.groups.Values).SelectMany(g => g.sets.Values.SelectMany(s => s.all.Select(m => (s.p, m, g.shadow))));
     public void Clear() { foreach (var g in cells.Values.SelectMany(c => c.groups.Values)) if (g.far) Object.Destroy(g.far); cells.Clear(); Count = Tris = 0; }
     static void Merge(Group g) {
         var by = new Dictionary<Material, List<CombineInstance>>(); foreach (var s in g.sets.Values) { var p = s.p.low ?? s.p; for (int k = 0; k < p.mats.Length; k++) { if (!by.TryGetValue(p.mats[k], out var l)) by[p.mats[k]] = l = new(); foreach (var m in s.all) l.Add(new CombineInstance { mesh = p.mesh, subMeshIndex = k, transform = m }); } g.tris += p.tris * s.all.Count; }

@@ -25,7 +25,7 @@ public partial class App : MonoBehaviour {
         DynamicResolutionHandler.SetDynamicResScaler(() => shot != null && Arg("CHECK") == null ? 100 : res, DynamicResScalePolicyType.ReturnsPercentage);
         try { var f = Path.Combine(dataDir, "my-robots.json"); if (shot == null && File.Exists(f)) js.Call("restore", new { robots = JArray.Parse(File.ReadAllText(f)) }); } catch (Exception e) { Debug.LogWarning("saved robots: " + e.Message); }
         BuildUi(); site = Arg("SITE") ?? "building"; if (site == "scan") { site = "building"; OpenSite(Path.Combine(Application.streamingAssetsPath, "js", "example.json")); UseScan(12, 1); } else { js.Call("set", new { site }); LoadSite(); Compare(); }
-        if (Arg("PERF") != null) StartCoroutine(Perf()); else if (Arg("CHECK") != null) StartCoroutine(Check()); else if (shot != null) StartCoroutine(Shots());
+        if (Arg("EXPORT") is { } ex) Export(ex); else if (Arg("PERF") != null) StartCoroutine(Perf()); else if (Arg("CHECK") != null) StartCoroutine(Check()); else if (shot != null) StartCoroutine(Shots());
     }
     void LoadSite() { Home(); var s = js.Call("site", new { id = site }); world.Build(s); if ((bool)s["scan"]) world.Scanned(s, scanFile); Marks(s["start"], s["goal"]); ShowSite(s); }
     void Marks(JToken s, JToken g) { startRing = Ring(startRing, s, .45f, new Color(.25f, .62f, 1f)); goalRing = Ring(goalRing, g, .55f, new Color(1f, .62f, .08f)); }

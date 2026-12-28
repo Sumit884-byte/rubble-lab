@@ -15,6 +15,7 @@ public class World : MonoBehaviour {
         }
         foreach (var p in kit.Values.SelectMany(l => l)) p.low = far[p.name];
     }
+    public IEnumerable<Piece> Pieces => kit.Values.SelectMany(l => l);
     Piece Pick(string g) => kit[g][R.Next(kit[g].Count)];
     public static Vector3 At(float x, float y, float z) => new(x - 12, z, 8 - y); // engine metres to the 3D scene
     static float N(float x, float y) => Mathf.PerlinNoise(x + 100, y + 100) * 2 - 1;
