@@ -1,3 +1,4 @@
+process.chdir(__dirname);
 // node bridge.test.js  -> checks the calls the desktop app makes
 const fs = require('fs'), d = 'RubbleLab/Assets/StreamingAssets/js/', assert = require('assert'), vm = require('vm'); const c = vm.createContext({ console, atob });
 for (const f of ['engine', 'live', 'site', 'robots', 'bridge']) vm.runInContext(fs.readFileSync(d + f + '.js', 'utf8'), c);
