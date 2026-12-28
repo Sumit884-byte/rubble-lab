@@ -39,7 +39,9 @@ Drag to turn, right-drag to move, scroll to zoom. Click a robot to follow it.
 
 ### How to film a site
 
-Walk slowly all the way around it, keep some ground in view, and go round a second time from higher up if you can. 20 to 40 seconds is enough. Avoid fast turns.
+Walk slowly all the way around it, keep some ground in view, and go round a second time from higher up if you can. 20 to 40 seconds is enough. Avoid fast turns. A drone that flies part of the way round works too, but sides it never filmed come out blank or streaked.
+
+To see a result first, press **See a real ruin**. It was scanned in the browser from a free [drone video on Pexels](https://www.pexels.com/video/aerial-view-of-ancient-roman-ruin-in-scenic-landscape-30616219/).
 
 ## Build the Mac app yourself
 
@@ -79,7 +81,7 @@ The browser version and the Mac app run the same JavaScript engine, so both give
 
 - Only the highest surface is kept from a scan, so passages under slabs are missed.
 - Shiny, wet, glass or plain white surfaces scan badly.
-- Scanning has been tested on computer-made videos, not on a real destroyed site.
+- Scanning has been checked for accuracy only on computer-made videos. It has also scanned two real drone videos of ruins, but nobody measured those places, so their accuracy is unknown. It has not been tried on a real disaster site.
   - Nine blocks on gravel: the browser scan found all nine, with heights within 6% of Apple's Object Capture on the same video, in Chrome, Firefox and Safari's engine.
   - The collapsed-building practice site, filmed inside the app: half of the heights were within 9 cm of the true ones and 90% within 26 cm, on a 24 m site.
 - The browser version was tested on a Mac in Chrome, Firefox and Safari's engine (WebKit). It uses only standard web features, but has not been tried on a Windows PC yet.
