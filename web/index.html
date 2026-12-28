@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rubble Lab: test rescue robots on a disaster site in 3D</title>
+<meta name="description" content="Turn a video of a collapsed building into a 3D site, then see which rescue robots can cross it. Runs in the browser on any computer.">
+<meta property="og:title" content="Rubble Lab"><meta property="og:description" content="Test 17 rescue robots on a collapsed building in 3D, in your browser."><meta property="og:image" content="cover.jpg">
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
+<canvas id="view" tabindex="0" aria-label="3D view of the site. Drag to turn, scroll to zoom, W A S D to move."></canvas>
+<div id="tags" aria-hidden="true"></div>
+<div id="load"><h1>Rubble Lab</h1><p id="loadText">Loading the site</p><progress id="loadBar" max="1" value="0"></progress></div>
+<aside id="panel" hidden>
+  <header><strong>Rubble Lab</strong><button id="fold" aria-expanded="true">Hide</button></header>
+  <nav role="tablist"><button role="tab" id="t0" aria-controls="p0">Plan</button><button role="tab" id="t1" aria-controls="p1">Robots</button><button role="tab" id="t2" aria-controls="p2">Live</button></nav>
+  <section id="p0" role="tabpanel" aria-labelledby="t0"></section><section id="p1" role="tabpanel" aria-labelledby="t1" hidden></section><section id="p2" role="tabpanel" aria-labelledby="t2" hidden></section>
+</aside>
+<div id="bar" hidden></div><p id="made" hidden></p><p id="note" role="status" hidden></p><dialog id="sheet"></dialog>
+<script type="module" src="app.js"></script>
+<noscript>Rubble Lab needs JavaScript to run.</noscript>
+</html>

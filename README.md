@@ -4,15 +4,15 @@
 
 ![Four robots deployed on a collapsed building, warning each other about slippery and loose rubble](docs/live.jpg)
 
-Rubble Lab is a Mac app for training and planning. It compares 17 kinds of robot on the same site, explains which one to send, and plays the deployment live.
+Rubble Lab runs in any current web browser, on any computer with a working graphics chip, with nothing to install. It is made for training and planning. It compares 17 kinds of robot on the same site, explains which one to send, and plays the deployment live.
 
-[Watch the demo video (2:26)](https://youtu.be/DH3gT184YQA)
+**[Open Rubble Lab](https://rubble-lab.vercel.app)** · [Watch the demo video](https://youtu.be/DH3gT184YQA)
 
 > **It is a simulator, not a safety tool.** The built-in robot limits and the way rubble behaves are example values, not measurements. The practice sites and the ruins around them are computer-made. No real robot is connected. Never use it to decide whether a real structure is safe.
 
 ## What it does
 
-- **Video to 3D.** Film a site, choose the video, click two points you have measured, and the app builds a textured 3D site. The video never leaves your Mac.
+- **Video to 3D.** Film a site, choose the video, click two points you have measured, and the app builds a textured 3D site. The scan runs in your browser and the video is never uploaded.
 - **17 robots.** Wheels, tracks, legs, wheel-legs, track-legs, six legs, humanoid, snake, rolling ball, throwable, heavy tracked with an arm, and several drones.
 - **Your own robots.** Import CSV, JSON or URDF (the standard robot description format). Missing limits are filled in from a similar robot and marked as guesses.
 - **Advice with reasons.** Each robot does 300 trial runs with map errors. The advice depends on the weather, the ground, the job and how many people need help.
@@ -23,20 +23,25 @@ Rubble Lab is a Mac app for training and planning. It compares 17 kinds of robot
 |---|---|
 | ![Robots on cracked concrete](docs/robots.jpg) | ![Snow on the collapsed building](docs/snow.jpg) |
 
-## Run the app
+## Run it
 
-You need an Apple silicon Mac.
+**In a browser (any computer).** [Open Rubble Lab](https://rubble-lab.vercel.app). You need a current Chrome, Edge, Firefox or Safari with hardware acceleration on. The first load is about 20 MB. Picture quality adjusts itself to the computer.
 
-1. Download `Rubble-Lab-mac.zip` from [Releases](../../releases) and unzip it.
-2. The app is not signed by Apple, so macOS blocks it the first time. Try to open it, then go to **System Settings > Privacy & Security** and choose **Open Anyway**.
+To run your own copy, clone this repository and start any web server in the `web` folder:
 
-Scanning your own video also needs Python 3 with two packages:
+    python3 -m http.server 8000 -d web
 
-    pip install numpy opencv-python
+Then open http://localhost:8000.
+
+**As a Mac app, with finer graphics.** Download `Rubble-Lab-mac.zip` from [Releases](../../releases) and unzip it. It needs an Apple silicon Mac. The app is not signed by Apple, so macOS blocks it the first time: try to open it, then go to **System Settings > Privacy & Security** and choose **Open Anyway**. Scanning in the Mac app also needs Python 3 with `pip install numpy opencv-python`.
 
 Drag to turn, right-drag to move, scroll to zoom. Click a robot to follow it.
 
-## Build it yourself
+### How to film a site
+
+Walk slowly all the way around it, keep some ground in view, and go round a second time from higher up if you can. 20 to 40 seconds is enough. Avoid fast turns.
+
+## Build the Mac app yourself
 
 You need Unity 6000.6.11f1 with Mac build support.
 
@@ -54,13 +59,15 @@ The 3D pieces can be rebuilt with Blender from `rubble-desktop/blender/`.
 |---|---|
 | Route finding, trial runs, advice, robot limits (JavaScript) | `rubble-demo/engine.js`, `robots.js`, `site.js` |
 | Live deployment and radio messages | `rubble-demo/live.js` |
-| Video to 3D (Python, plus Apple's Object Capture through Swift) | `rubble-demo/scan/`, `rubble-desktop/RubbleLab/Assets/StreamingAssets/scan/` |
-| 3D world, robot motion, weather, interface (Unity, C#) | `rubble-desktop/RubbleLab/Assets/Scripts/` |
+| Browser version: 3D world, robots, weather, interface (JavaScript, three.js) | `web/app.js`, `world.js`, `bots.js` |
+| Browser scanner: camera path, then depth on the graphics chip (JavaScript, WebGL 2) | `web/sfm.js`, `scan-worker.js` |
+| Mac scanner (Python, plus Apple's Object Capture through Swift) | `rubble-demo/scan/`, `rubble-desktop/RubbleLab/Assets/StreamingAssets/scan/` |
+| Mac app: 3D world, robot motion, weather, interface (Unity, C#) | `rubble-desktop/RubbleLab/Assets/Scripts/` |
 | Concrete, bricks and robot models (Blender, Python) | `rubble-desktop/blender/` |
 
-The app runs the same JavaScript engine as the web demo, so both give advice from the same tested code. The site is stored as a height map in 20 cm squares. A route is allowed only where a robot's step, gap, slope, width and height limits are met.
+The browser version and the Mac app run the same JavaScript engine, so both give advice from the same tested code. The site is stored as a height map in 20 cm squares. A route is allowed only where a robot's step, gap, slope, width and height limits are met.
 
-The web demo in `rubble-demo/` runs in a browser with seven robots and simpler graphics: `python3 rubble-demo/scan/serve.py`.
+`rubble-demo/` holds the shared engine and an earlier, simpler demo.
 
 ## Tests
 
@@ -72,12 +79,17 @@ The web demo in `rubble-demo/` runs in a browser with seven robots and simpler g
 
 - Only the highest surface is kept from a scan, so passages under slabs are missed.
 - Shiny, wet, glass or plain white surfaces scan badly.
-- Scanning has been tested on a small computer-made video, not on a real destroyed site.
+- Scanning has been tested on computer-made videos, not on a real destroyed site.
+  - Nine blocks on gravel: the browser scan found all nine, with heights within 6% of Apple's Object Capture on the same video, in Chrome, Firefox and Safari's engine.
+  - The collapsed-building practice site, filmed inside the app: half of the heights were within 9 cm of the true ones and 90% within 26 cm, on a 24 m site.
+- The browser version was tested on a Mac in Chrome, Firefox and Safari's engine (WebKit). It uses only standard web features, but has not been tried on a Windows PC yet.
+- Without hardware acceleration it opens, but the 3D view is too slow to use comfortably.
 - Rubble does not move under a robot's weight, except for the hidden patches.
 
 ## Credits
 
 - Textures, sky and props: [Poly Haven](https://polyhaven.com), CC0.
+- [three.js](https://threejs.org), MIT.
 - [Unity](https://unity.com) with the High Definition Render Pipeline, and Newtonsoft.Json.
 
 ## License
