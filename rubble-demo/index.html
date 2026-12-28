@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rubble robot test</title>
+<meta name="description" content="An interactive 3D simulator that compares seven ground, hybrid and drone robots on a collapsed site. Set the weather and how many people need help, pick a mission, open a site scanned from your own video, see which team to send and why, then deploy it live and watch robots warn each other about loose, slippery or collapsing rubble. Orange heading, 3D rubble scene, results as bars. Also: search and rescue robot comparison.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191715);--ink:light-dark(#1b1816,#f3efea);--soft:light-dark(#5c554e,#b9b0a6);--line:light-dark(#d5cec6,#443e38);--fill:light-dark(#f1ede8,#26221f);--hot:#ff6a2b;--wheel:light-dark(#1546c8,#86a8ff);--track:light-dark(#a3126b,#ff8bc9);--leg:light-dark(#00695c,#4fd0bd);--wleg:light-dark(#7d4300,#f0a860);--tleg:light-dark(#5e2dab,#c1a1ff);--scout:light-dark(#00688f,#6cccf5);--cargo:light-dark(#56600a,#c3cf62)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
+h2{font-size:34px}h3{font-size:26px}p{margin:0;max-width:68ch}
+.band{padding:28px max(5vw,16px)}.in{max-width:1240px;margin:auto}
+header{background:var(--hot);color:#1b1108}
+header .in{display:grid;gap:8px}h1{font-size:24px}#say{font-size:clamp(34px,5.4vw,52px)}#because{font-size:19px;font-weight:600}#whyb{border-bottom:1px solid var(--line)}#why{margin:12px 0 0;columns:2 340px;column-gap:40px;max-width:none}#why li{break-inside:avoid}
+#stage{display:grid;grid-template-columns:minmax(0,1fr) 320px;background:#b9c4c9}
+#view{position:sticky;top:0;align-self:start;height:max(420px,min(92vh,700px));background:#b9c4c9;overflow:hidden}
+#view canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}#view.pick canvas{cursor:crosshair}
+.tag{position:absolute;left:0;top:0;padding:2px 8px;font-size:14px;font-weight:600;line-height:1.35;background:#1b1816;color:#fff;border-radius:3px;pointer-events:none;white-space:nowrap}.tag.bad{background:#b3140c}
+#bar{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}#bar>*{pointer-events:auto}
+#msg{position:absolute;left:12px;right:12px;top:12px;margin:0;color:#1b1816;font-weight:600;pointer-events:none}
+form{background:var(--fill);padding:20px;display:grid;gap:14px;align-content:start}
+label,legend{font-weight:600;font-size:15px;display:block;padding:0;margin-bottom:4px}
+button,select,input[type=number]{font:600 16px Barlow,sans-serif;min-height:44px;border:1px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink);padding:0 14px}
+button{cursor:pointer}button[aria-pressed=true],#go{background:var(--ink);color:var(--bg)}
+#bar button{background:#fff;color:#1b1816;border-color:#1b1816}#bar button[aria-pressed=true],#bar #go{background:#1b1816;color:#fff}#bar #dep{background:var(--hot);color:#1b1108}
+#live{background:var(--fill);padding:20px;display:flex;flex-direction:column;gap:14px}#live h2{font-size:28px}#lsay{font-weight:600}#live .ck{display:flex;gap:10px;align-items:center;min-height:44px;margin:0}#live .ck input{width:22px;height:22px;margin:0;accent-color:var(--hot)}
+#log{list-style:none;margin:0;padding:0;overflow-y:auto;height:min(44vh,360px);max-width:none}#log li{border-left:5px solid var(--k);padding:0 0 0 10px;margin:0 0 10px;font-size:15px;line-height:1.4}#log span{display:block;font-size:14px;color:var(--soft)}
+select{width:100%}input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--hot)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+fieldset{border:0;margin:0;padding:0}.sites{display:grid;gap:6px}.sites button{text-align:left}
+.note{font-size:15px;color:var(--soft)}
+#people{width:100%}.best.two2{background:var(--ink);color:var(--bg)}article .note{margin-bottom:6px}#res{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:32px;margin-top:20px}
+article{border-top:4px solid var(--c);padding-top:14px}article h3{color:var(--c)}article .big{font-size:60px;margin-top:8px}
+article dl{margin:12px 0;display:grid;gap:8px}article dt{display:flex;justify-content:space-between;font-size:15px}article dt b{font-weight:600}
+article dd{margin:0;height:8px;background:var(--fill)}article dd i{display:block;height:100%;background:var(--c)}
+.best{display:inline-block;background:var(--hot);color:#1b1108;font:600 15px Barlow,sans-serif;padding:2px 8px;border-radius:3px;margin-left:8px;vertical-align:4px}
+#lim{background:var(--fill)}table{width:100%;border-collapse:collapse;margin:16px 0}th,td{text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid var(--line)}thead th{font-size:17px}tbody th{font-weight:500}
+.scroll{overflow-x:auto}.scroll table{min-width:900px}.scroll .name{position:sticky;left:0;background:var(--fill);width:170px}thead th{line-height:1.2}td input[type=number]{width:100%;max-width:110px;padding:0 8px}
+#map{display:block;width:100%;cursor:crosshair;background:var(--fill);touch-action:manipulation}#cal label{margin-top:14px}#cal input,#cal select{width:100%;max-width:340px}#cal .note{margin:12px 0}progress{width:100%;height:10px;margin-top:10px;accent-color:var(--hot)}button:disabled{opacity:.45;cursor:default}[hidden]{display:none!important}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:32px}ul{margin:10px 0 0;padding-left:20px;max-width:68ch}li{margin-bottom:6px}
+@media(max-width:860px){#view{position:relative}#stage{grid-template-columns:minmax(0,1fr)}form{grid-template-columns:1fr 1fr;padding:20px max(5vw,16px)}form fieldset{grid-column:1/-1}}
+@media(max-width:640px){.two{grid-template-columns:minmax(0,1fr)}form{grid-template-columns:minmax(0,1fr)}#view{height:max(400px,62vh)}tbody th{font-size:14px}.scroll .name{width:112px}article .big{font-size:48px}}
+</style></head><body>
+<header class="band"><div class="in"><h1>Rubble robot test</h1><p id="say" class="big" aria-live="polite">Working out the routes</p><p id="because"></p><p id="human"></p></div></header>
+<main>
+<section id="stage" aria-label="Site and settings">
+  <div id="view"><p id="msg">Loading the 3D view</p><div id="bar">
+    <button type="button" id="dep">Deploy live</button><button type="button" id="go">Replay</button><button type="button" id="shake" aria-pressed="false" hidden>Shift rubble</button><button type="button" id="ps" aria-pressed="false">Move start</button><button type="button" id="pg" aria-pressed="false">Move target</button>
+    <button type="button" id="topv">From above</button><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">&minus;</button></div></div>
+  <form id="set">
+    <fieldset><legend>Sample site</legend><div class="sites" id="sites"></div></fieldset>
+    <p class="note" id="snote"></p>
+    <div><label for="mission">Mission</label><select id="mission"></select></div>
+    <div><label for="people">People who need help</label><input type="number" id="people" min="1" max="500" step="1" inputmode="numeric"></div>
+    <div><label for="weather">Weather</label><select id="weather"></select></div>
+    <div><label for="surface">Ground</label><select id="surface"><option value="dry">Dry concrete</option><option value="dusty">Dusty</option><option value="wet">Wet</option></select></div>
+    <div><label for="view3">Show in 3D</label><select id="view3"><option value="team">Recommended robots</option><option value="all">All robots</option></select></div>
+    <div><label for="err">Size error in the scan: <span id="errv"></span></label><input type="range" id="err" min="0" max="25" step="1"></div>
+    <fieldset><legend>Your own site</legend><div class="sites">
+      <button type="button" id="upv" hidden>Upload a video</button><button type="button" id="upf">Open a site file</button><button type="button" id="upe">Try the example scan</button><button type="button" id="save" hidden>Save this site file</button></div>
+      <input type="file" id="fv" accept="video/*,.mov,.mp4,.m4v" hidden aria-label="Video of your site"><input type="file" id="ff" accept=".json,application/json" hidden aria-label="Site file">
+      <progress id="prog" max="1" value="0" hidden></progress><p class="note" id="upn" role="status"></p></fieldset>
+    <p class="note">The three sample sites are computer-made. The example scan was rebuilt from a computer-made video of nine blocks; its long orange block is 2 m.</p>
+  </form>
+  <div id="live" hidden><h2>Live deployment</h2><p id="lsay"></p>
+    <label class="ck" for="talk"><input type="checkbox" id="talk" checked>Robots tell each other what they find</label>
+    <ol id="log" role="log" aria-label="What the robots report" tabindex="0"></ol>
+    <p class="note" id="avg"></p>
+    <button type="button" id="fresh">New hidden rubble</button><button type="button" id="back">Back to settings</button></div>
+</section>
+<section class="band" id="whyb"><div class="in"><h2>Why this choice</h2><ul id="why"></ul></div></section>
+<section class="band" id="cal" hidden><div class="in two"><div><canvas id="map" role="img" aria-label="Your site seen from above"></canvas></div><div>
+  <h2>Tell it the real size</h2><p>A video has no built-in scale. Tap both ends of something you measured, then type its length. Measure flat along the ground.</p>
+  <label for="len">Real length between the two points (metres)</label><input type="number" id="len" min="0.01" max="100" step="any" placeholder="1.2">
+  <label for="mag">How to use the site</label><select id="mag"><option value="1">At its real size</option><option value="10">As a small model, 10 times bigger</option><option value="20">As a small model, 20 times bigger</option></select>
+  <p class="note" id="cals" role="status">Tap the first point on the picture.</p><button type="button" id="use" disabled>Use this size</button></div></div></section>
+<section class="band"><div class="in"><h2>How each robot did</h2><div id="res"></div></div></section>
+<section class="band" id="lim"><div class="in"><h2>Change the robots</h2><p>These limits are made-up examples of each type, not real products. Put in a real robot's data sheet to test it.</p>
+  <div class="scroll"><table><thead><tr id="spech"></tr></thead><tbody id="spec"></tbody></table></div>
+  <button type="button" id="reset">Restore the examples</button></div></section>
+<section class="band"><div class="in two"><div><h2>How it decides</h2><ul>
+  <li>Each ground robot gets its own route, avoiding steps, gaps, slopes and low ceilings beyond its limits. Drones fly straight over, but can't reach under a slab.</li>
+  <li>Weather changes grip, wind, speed, visibility and the chance of water damage. Drones suffer most.</li>
+  <li>The number of people sets the trips, battery changes and how many robots it takes to reach everyone within 10 minutes. It allows 30 seconds and one 2 kg kit per person.</li>
+  <li>The run is repeated 300 times with small changes to size, grip and step height, because no scan is exact.</li>
+  <li>In a live deployment, each robot learns by touching rubble or seeing it just ahead. Drones see only loose or changed rubble. Robots within 10 m pass news on, and each one checks it against its own limits.</li>
+  <li>The mission weighs time against battery, and every failure counts heavily. A robot that fails more than half its runs is never recommended.</li></ul></div>
+  <div><h2>What it can't tell you</h2><ul>
+  <li>In a live deployment, rubble is made to slide, give way, shift, turn slippery or hold firm at random spots near the routes. That behaviour is made up, not measured from your video. The advice above it assumes rubble stays still.</li>
+  <li>A scan is a view from above, so it can't show passages under slabs. Areas in dark blue were not seen at all. Their shape is a guess, so they carry extra risk.</li>
+  <li>The ground is stored in 20 cm squares, so smaller gaps and edges are lost.</li>
+  <li>The weather risks, kit size and 10-minute goal are assumptions for this demo, not rescue standards.</li>
+  <li>It assumes everyone is near the target. Real people are spread out and hidden.</li>
+  <li>It checks shape and grip, not full physics, and hasn't been compared with real robots. Don't use it in a real rescue.</li></ul></div></div></section>
+</main>
+<script src="engine.js"></script>
+<script src="live.js"></script>
+<script src="site.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="app.js"></script>
+</body></html>
