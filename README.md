@@ -16,7 +16,7 @@ Rubble Lab runs in any current web browser, on any computer with a working graph
 - **17 robots.** Wheels, tracks, legs, wheel-legs, track-legs, six legs, humanoid, snake, rolling ball, throwable, heavy tracked with an arm, and several drones.
 - **Your own robots.** Import CSV, JSON or URDF (the standard robot description format). Missing limits are filled in from a similar robot and marked as guesses.
 - **Advice with reasons.** Each robot does 300 trial runs with map errors. The advice depends on the weather, the ground, the job and how many people need help.
-- **Live deployment.** Hidden patches of rubble slide, give way or shift. Robots that find one warn the others by radio, and you can shift the rubble while they move.
+- **Live deployment.** Hidden patches of rubble slide, give way or shift. Robots that find one warn the others by radio, and you can shift the rubble while they move. Strong machines push loose rubble aside for the others, and slower robots pull over to let faster ones pass.
 - **Weather.** Clear, strong wind, heavy rain, smoke or dust, snow and ice.
 
 | | |

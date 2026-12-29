@@ -132,6 +132,7 @@ export class World {
   // ---- heights
   cell(x, y) { return clamp(Math.floor(y / C), 0, NY - 1) * NX + clamp(Math.floor(x / C), 0, NX - 1); }
   ride(x, y) { const h = this.h; let u = clamp(x / C - .5, 0, NX - 1.001), v = clamp(y / C - .5, 0, NY - 1.001); const a = u | 0, b = v | 0; u -= a; v -= b; const i = b * NX + a, p = h[i], q = h[i + 1], r = h[i + NX], s = h[i + NX + 1], hi = Math.max(p, q, r, s), lo = Math.min(p, q, r, s); return hi - lo > .6 ? h[this.cell(x, y)] : lerp(lerp(p, q, u), lerp(r, s, u), v); }
+  bars() { const l = []; for (const S of this.sets || []) if (/^Bars/.test(S.name)) for (let i = 0; i < S.n; i++) if (S.M[i * 16 + 13] > -3) l.push([S.M[i * 16 + 12] + 12, 8 - S.M[i * 16 + 14]]); return l; } // where steel bars stick out, in engine metres
   touch(x, z) { const f = this.fine, a = Math.floor((x + 12) / .04), b = Math.floor((8 - z) / .04); return f && a >= 0 && b >= 0 && a < 600 && b < 400 ? Math.min(f[b * 600 + a], this.ride(x + 12, 8 - z) + .32) : this.ride(x + 12, 8 - z); } // the real rock at one spot, where the rubble has been measured
   land(p) { const X = p.x + 12, Y = 8 - p.z; if (X > 0 && X < 24 && Y > 0 && Y < 16) return this.ride(X, Y); if (!this.out) return 0; const a = clamp(Math.round((X + 48) * 2), 0, 240), b = clamp(Math.round((Y + 47) * 2), 0, 220); return this.out.getY(b * 241 + a); }
   // ---- drawing only what the camera sees, with detailed copies close by
