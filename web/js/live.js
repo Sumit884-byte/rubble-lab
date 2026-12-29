@@ -10,11 +10,11 @@
   const far = (a, b) => Math.hypot(a % NX - b % NX, ((a / NX) | 0) - ((b / NX) | 0)) * C;
   const cell = p => E.at(Math.max(0, Math.min(NX - 1, (p[0] / C) | 0)), Math.max(0, Math.min(NY - 1, (p[1] / C) | 0)));
 
-  // Which robots go: the advised team first, then the next best, up to `most`.
+  // Which robots go: the advised team first, then the next best, up to `most`. Two drones are enough to look around, so the rest go over the ground.
   function team(c, most = 5) {
     if (!c.best) return [];
     const t = Array(Math.min(c.best.units, 3)).fill(c.best.id); if (c.partner) t.push(c.partner.id);
-    for (const q of c.order) if (t.length < 4 && !t.includes(q.id)) t.push(q.id);
+    for (const drones of [2, 9]) for (const q of c.order) if (t.length < 4 && !t.includes(q.id) && (!fly(q.id) || t.filter(fly).length < drones)) t.push(q.id);
     return t.slice(0, most).sort((a, b) => fly(b) - fly(a)); // drones leave first, to look
   }
   const spec = id => ROBOTS.find(r => r.id === id), fly = id => spec(id).fly ? 1 : 0;
@@ -56,12 +56,13 @@
     const luck = (b, p) => E.rng(o.seed * 104729 + b * 613 + p * 37 + 5)(), count = {};
     const bots = o.team.map((id, n) => {
       const T = type[id], many = o.team.filter(x => x === id).length, k = count[id] = (count[id] || 0) + 1, R = E.rng(o.seed * 15485 + n * 271 + 3), bad = E.chance(R, w, T.r);
-      return { n, id, r: T.r, T, name: T.r.name + (many > 1 ? ' ' + k : ''), i: s, path: T.path, k: 0, know: new Set(), pause: n * GAP, left: 0, state: 'go', keys: [{ t: 0, i: s }], bad, fail: Math.max(2, (T.path.length * (0.25 + 0.5 * R())) | 0), steps: 0, end: null, hit: 0, dodged: 0 };
+      return { n, id, r: T.r, T, name: T.r.name + (many > 1 ? ' ' + k : ''), i: s, path: T.path, k: 0, know: new Set(), pause: n * GAP, left: 0, state: 'go', queue: 0, round: null, keys: [{ t: 0, i: s }], bad, fail: Math.max(2, (T.path.length * (0.25 + 0.5 * R())) | 0), steps: 0, end: null, hit: 0, dodged: 0 };
     });
     const inside = (p, i, r) => far(p.i, i) <= p.rad + r.wid / 2, note = (t, b, what, p, x) => events.push({ t, b: b ? b.n : -1, what, p: p ? p.id : -1, ...x });
     const loadOf = (b, i) => { let d = b.T.D[i]; for (const id of b.know) { const p = P[id]; if (inside(p, i, b.r)) d = p.kind === 'firm' ? d * 0.6 : Math.max(d, hard(p, b.r, b.T.a.slope[i], mu)); } return d; };
     function plan(b) { // route again from here, with everything this robot knows
-      const D = Float32Array.from(b.T.D); for (const id of b.know) { const p = P[id], x = p.i % NX, y = (p.i / NX) | 0, q = Math.ceil((p.rad + b.r.wid / 2) / C); for (let v = Math.max(0, y - q); v <= Math.min(NY - 1, y + q); v++) for (let u = Math.max(0, x - q); u <= Math.min(NX - 1, x + q); u++) { const i = E.at(u, v); if (inside(p, i, b.r)) D[i] = loadOf(b, i); } }
+      const D = Float32Array.from(b.T.D); for (const id of b.know) { const p = P[id], x = p.i % NX, y = (p.i / NX) | 0, q = Math.ceil((p.rad + b.r.wid / 2) / C); for (let v = Math.max(0, y - q); v <= Math.min(NY - 1, y + q); v++) for (let u = Math.max(0, x - q); u <= Math.min(NX - 1, x + q); u++) { const i = E.at(u, v); if (inside(p, i, b.r) && !(inside(p, b.i, b.r) && far(p.i, i) > far(p.i, b.i))) D[i] = loadOf(b, i); } } // a robot already on it may back out
+      for (const c of bots) if (c !== b && !c.r.fly && !b.r.fly && c.i !== g && (c.state === 'stuck' || c.state === 'blocked' || c === b.round)) { const R = Math.min((Math.hypot(c.r.len, c.r.wid) + b.r.wid) / 2 + 0.1, far(b.i, c.i) - C / 2), q = Math.ceil(R / C), x = c.i % NX, y = (c.i / NX) | 0; for (let v = Math.max(0, y - q); v <= Math.min(NY - 1, y + q); v++) for (let u = Math.max(0, x - q); u <= Math.min(NX - 1, x + q); u++) if (far(E.at(u, v), c.i) < R) D[E.at(u, v)] = 1e9; } // another robot is standing there
       const p = E.route(D, site.unseen, b.i, g, false, o.err); if (!p) return false; b.path = p; b.k = 0; return true;
     }
     function halt(b, t, what, p, x) { t = Math.max(t, b.keys[b.keys.length - 1].t); b.state = what; b.end = t; b.keys.push({ t, i: b.i }); note(t, b, what, p, x); }
@@ -90,10 +91,22 @@
             b.pause = over ? 12 : 4; again(b, now + b.pause, p); continue; // backs out, or steadies itself, then thinks again
           }
         }
+        if (!b.r.fly && b.steps) {
+          const c = ahead(b, j); if (c && c !== b.round) {
+            if (c.state === 'go' && b.queue < 10) { b.queue += DT; b.pause = DT; continue; } // waits its turn
+            b.round = c; b.queue = 0; const was = b.path, k = b.k; if (!plan(b)) { if (c.state !== 'go') { halt(b, now, 'blocked'); return; } b.path = was; b.k = k; b.round = null; b.pause = DT; } continue; // goes round it
+          }
+          if (!c) b.queue = 0;
+        }
         const d = far(j, b.i), c = b.r.fly ? d / (b.r.speed * E.pace(w, b.r)) : d / (b.r.speed * E.pace(w, b.r) * (1 - 0.7 * Math.min(1, loadOf(b, j))));
         b.i = j; b.k++; b.steps++; b.left -= c; b.keys.push({ t: now + c, i: j });
       }
     }
+    const rest = b => b.path.length - b.k;
+    const ahead = (b, j) => bots.find(c => { // a ground robot in the way of the next step. The one closer to the target goes first
+      if (c === b || c.r.fly || !c.steps || c.state === 'arrive' || far(j, c.i) >= far(b.i, c.i)) return false; const still = c.state !== 'go';
+      return far(j, c.i) < (still ? (Math.hypot(c.r.len, c.r.wid) + b.r.wid) / 2 : (c.r.len + b.r.len) / 2 + 0.15) && (still || rest(c) < rest(b) || (rest(c) === rest(b) && c.n < b.n));
+    });
     function radio(t) { // pass on everything known to anyone in range; news hops from robot to robot
       for (const a of bots) for (const b of bots) {
         if (a === b || far(a.i, b.i) > RADIO) continue;

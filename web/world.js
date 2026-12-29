@@ -102,10 +102,14 @@ export class World {
   }
   // ---- sites
   files = {}; async build(s, model) { // s: the site as the engine sees it
-    const id = s.id; const stamp = this.stamp = {}; let P = null; if (!s.scan) { P = this.files[id] ??= pack(id); P = await P; } if (this.stamp !== stamp) return false; this.clear(); this.data = s; this.h = Float32Array.from(s.h, v => v / 1000); this.off = s.off; this.sets = []; if (s.scan) this.scanned(s, model); else {
+    const id = s.id; const stamp = this.stamp = {}; let P = null; if (!s.scan) { P = this.files[id] ??= pack(id); P = await P; } if (this.stamp !== stamp) return false; this.clear(); this.data = s; this.h = Float32Array.from(s.h, v => v / 1000); this.off = s.off; this.sets = []; this.spare = []; if (s.scan) this.scanned(s, model); else {
       const shapes = P.shapes.map(m => ({ g: geometry(m, P.buf), m: m.subs.map(q => mat(q.mat)) })); for (const q of P.parts) { const S = shapes[q.mesh], o = new THREE.Mesh(S.g, S.m); o.position.fromArray(q.p); o.quaternion.fromArray(q.q); o.scale.fromArray(q.s); o.receiveShadow = true; o.userData.cast = q.name !== 'Outside'; o.userData.near = q.name === 'Outside'; o.userData.ground = q.name === 'Outside' || q.name === 'Ground'; o.userData.skip = q.name === 'Frame' || /LOD[1-9]/.test(q.name); this.site.add(o); if (q.name === 'Outside') this.out = S.g.attributes.position; }
-      for (const q of P.sets) this.place(q, P.buf);
+      for (const q of P.sets) this.place(q, P.buf); this.spares();
     } this.bake(); this.eye.set(1e9, 0, 0); return true;
+  }
+  spares() { // pieces that wait out of sight until they fall off a wall
+    const H = THREE.DataUtils.toHalfFloat; for (const [kind, n, lo, hi] of [['Brick', 110, 1, 1.05], ['BrickHalf', 70, 1, 1.05], ['Lump', 70, .6, 1.3], ['Block', 14, .4, .62], ['Slab', 14, .4, .62]]) { const ids = this.kit.map((k, i) => [k.name, i]).filter(k => k[0].startsWith(kind + '_')).slice(0, 4).map(k => k[1]), each = Math.ceil(n / ids.length);
+      for (const piece of ids) { const buf = new ArrayBuffer(each * 28), f = new Float32Array(buf), h = new Uint16Array(buf), k = this.sets.length; for (let i = 0; i < each; i++) { const s = H(lo + Math.random() * (hi - lo)); f[i * 7 + 1] = -60; h[i * 14 + 9] = 32767; h[i * 14 + 10] = h[i * 14 + 11] = h[i * 14 + 12] = s; this.spare.push([k * 65536 + i, piece, kind, THREE.DataUtils.fromHalfFloat(s)]); } this.place({ piece, count: each, at: 0, shadow: true }, buf); } }
   }
   clear() { for (const g of [this.site, this.casters]) { for (const o of [...g.children]) { g.remove(o); if (o.isInstancedMesh) o.dispose(); else o.geometry.dispose(); } } this.out = null; }
   place(q, buf) {

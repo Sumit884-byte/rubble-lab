@@ -35,7 +35,7 @@ Then open http://localhost:8000.
 
 **As a Mac app, with finer graphics.** Download `Rubble-Lab-mac.zip` from [Releases](../../releases) and unzip it. It needs an Apple silicon Mac. The app is not signed by Apple, so macOS blocks it the first time: try to open it, then go to **System Settings > Privacy & Security** and choose **Open Anyway**. Scanning in the Mac app also needs Python 3 with `pip install numpy opencv-python`.
 
-Drag to turn, right-drag to move, scroll to zoom. Click a robot to follow it. **Aftershock** shakes the loose rubble near the middle of the view.
+Drag to turn, right-drag to move, scroll to zoom. Click a robot to follow it. **Aftershock** shakes the loose rubble near the middle of the view. **Drop debris** breaks part of a wall loose: it falls on the site, and in a live run the robots have to deal with the new pile. The **Rubble field** site is covered from wall to wall, so ground robots can't avoid the rubble there.
 
 ### How to film a site
 
@@ -92,6 +92,7 @@ The browser version and the Mac app run the same JavaScript engine, so both give
 - In the browser, robots push loose bricks, and shocks and weak patches make rubble fall. This is only shown: the advice uses the ground from before it moved, heavy slabs don't shift under a robot's weight, and a robot never tips over or gets stuck because of how it is shown moving.
 - Some slabs still pass through a brick wall or each other, because they were placed that way before they fell.
 - The Mac app has no rubble physics, so some of its stones hang slightly above the pile. A scanned site is one solid surface, so nothing on it can fall.
+- Falling debris knocks a robot but doesn't damage it, and the wall it comes from doesn't get smaller. The advice doesn't count falling debris.
 
 ## Credits
 

@@ -2,7 +2,7 @@
 // CHECK=1 only measures: it saves nothing. Run after build.py:  npm i @dimforge/rapier3d-compat@0.21.0  then  node web/settle.mjs building street slab
 import fs from 'fs'; import zlib from 'zlib'; import { createRequire } from 'module'; import { pathToFileURL } from 'url';
 const R = (await import(pathToFileURL(createRequire((process.env.RAPIER || process.cwd()) + '/x.js').resolve('@dimforge/rapier3d-compat')))); const RAPIER = R.default?.init ? R.default : R; await RAPIER.init();
-(0, eval)(fs.readFileSync(new URL('./js/engine.js', import.meta.url), 'utf8')); const dir = new URL('./data/', import.meta.url), load = n => ({ j: JSON.parse(fs.readFileSync(new URL(n + '.json', dir))), b: zlib.gunzipSync(fs.readFileSync(new URL(n + '.bin.gz', dir))) });
+(0, eval)(fs.readFileSync(new URL('./js/engine.js', import.meta.url), 'utf8')); (0, eval)(fs.readFileSync(new URL('./js/field.js', import.meta.url), 'utf8')); const dir = new URL('./data/', import.meta.url), load = n => ({ j: JSON.parse(fs.readFileSync(new URL(n + '.json', dir))), b: zlib.gunzipSync(fs.readFileSync(new URL(n + '.bin.gz', dir))) });
 const kit = load('kit'), half = x => { const s = x >> 15 ? -1 : 1, e = x >> 10 & 31, f = x & 1023; return s * (e ? 2 ** (e - 15) * (1 + f / 1024) : f * 2 ** -24); };
 const view = (T, b, at, n) => new T(b.buffer.slice(b.byteOffset + at, b.byteOffset + at + n * T.BYTES_PER_ELEMENT));
 const verts = (m, b) => { const q = view(Uint16Array, b, m.pos, m.n * 3), p = new Float32Array(m.n * 3); for (let i = 0; i < p.length; i++) p[i] = m.min[i % 3] + q[i] / 65535 * m.size[i % 3]; return p; };
