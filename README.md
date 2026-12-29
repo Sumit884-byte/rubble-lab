@@ -62,7 +62,8 @@ The 3D pieces can be rebuilt with Blender from `rubble-desktop/blender/`.
 | Route finding, trial runs, advice, robot limits (JavaScript) | `rubble-demo/engine.js`, `robots.js`, `site.js` |
 | Live deployment and radio messages | `rubble-demo/live.js` |
 | Browser version: 3D world, robots, weather, interface (JavaScript, three.js) | `web/app.js`, `world.js`, `bots.js` |
-| Rubble physics in the browser: gravity, collisions, robots pushing bricks ([Rapier](https://rapier.rs)) | `web/physics.js`, `physics-worker.js` |
+| Rubble physics in the browser: gravity, collisions, rocks that shift under a robot's weight ([Rapier](https://rapier.rs)) | `web/physics.js`, `physics-worker.js` |
+| How robots move over the rocks: wheels and tracks with weight and springs, feet that look for a flat spot | `web/bots.js` |
 | Drops every piece of rubble until it rests, before the site is published | `web/settle.mjs` |
 | Browser scanner: camera path, then depth on the graphics chip (JavaScript, WebGL 2) | `web/sfm.js`, `scan-worker.js` |
 | Mac scanner (Python, plus Apple's Object Capture through Swift) | `rubble-demo/scan/`, `rubble-desktop/RubbleLab/Assets/StreamingAssets/scan/` |
@@ -88,7 +89,7 @@ The browser version and the Mac app run the same JavaScript engine, so both give
   - The collapsed-building practice site, filmed inside the app: half of the heights were within 9 cm of the true ones and 90% within 26 cm, on a 24 m site.
 - The browser version was tested on a Mac in Chrome, Firefox and Safari's engine (WebKit). It uses only standard web features, but has not been tried on a Windows PC yet.
 - Without hardware acceleration it opens, but the 3D view is too slow to use comfortably.
-- In the browser, robots push loose bricks, and shocks and weak patches make rubble fall. This is only shown: the advice uses the ground from before it moved, and heavy slabs don't shift under a robot's weight.
+- In the browser, robots push loose bricks, and shocks and weak patches make rubble fall. This is only shown: the advice uses the ground from before it moved, heavy slabs don't shift under a robot's weight, and a robot never tips over or gets stuck because of how it is shown moving.
 - Some slabs still pass through a brick wall or each other, because they were placed that way before they fell.
 - The Mac app has no rubble physics, so some of its stones hang slightly above the pile. A scanned site is one solid surface, so nothing on it can fall.
 

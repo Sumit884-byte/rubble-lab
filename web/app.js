@@ -71,8 +71,9 @@ function step(dt) {
   const go = playing ? dt * rate : 0; clock += go;
   for (const r of runners) {
     let d; if (isLive) d = r.t.dist(clock); else { const cycle = r.t.length / r.speed + 4; d = clamp((clock % cycle) * r.speed - .001, 0, r.t.length); if (d + .5 < r.last) { r.b.placed = false; r.b.vel.set(0, 0, 0); r.b.segs.forEach(s => { s.y = null; }); } }
+    if (!r.b.fly) { const D = d, run = D - (r.raw ?? D); r.raw = D; if (run < 0 || run > 1.2) r.lag = 0; else { const slow = clamp(1 - 1.2 * Math.max(0, r.b.p) - .5 * Math.abs(r.b.q) - .25 * Math.min(1, r.b.hit), .35, 1); r.lag = clamp((r.lag || 0) + run * (1 - slow) - (r.lag || 0) * (1 - Math.exp(-go * .7)), 0, .3); } d = D - r.lag; }
     let z = 0; if (r.b.fly) { const p = r.t.on(d), s = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }; z = lerp(world.ride(p.x, p.y) + .01, r.t.high(d), Math.min(s(d / 1.4), s((r.t.length - d) / 1.4))); }
-    r.b.pose(r.t.at(d), r.t.ahead(d), d, z, Math.max(go, 1e-5), q => r.t.at(q)); const v = go > 0 ? (d - r.last) / go : 0; if (!r.b.fly && v > .05 && (now.weather === 'clear' || now.weather === 'wind') && (r.dust += d - r.last) > .22) { r.dust = 0; world.puff(r.b.go.position.clone().add(new V(0, .04, -r.b.len * .4).applyQuaternion(r.b.go.quaternion)), 1, .16 + r.b.len * .12, .22); } r.last = d; r.line.visible = routes;
+    r.b.pose(r.t.at(d), r.t.ahead(d), d, z, Math.max(go, 1e-5), q => r.t.at(q)); const v = go > 0 ? (d - r.last) / go : 0; if (!r.b.fly && v > .05 && (now.weather === 'clear' || now.weather === 'wind') && (r.dust += d - r.last) > .22) { r.dust = 0; world.puff(r.b.go.position.clone().add(new V(0, .04, -r.b.len * .4).applyQuaternion(r.b.go.quaternion)), 1, .16 + r.b.len * .12, .22); } if (r.b.hit > .55 && go && now.weather !== 'rain' && now.weather !== 'snow') world.puff(r.b.go.position.clone().add(new V(0, .03, 0)), 2, .14 + r.b.len * .1, .3); r.last = d; r.line.visible = routes;
   }
   if (isLive && live) liveTick(); camera(dt); physics?.tick(dt, runners, level > 2); world.tick(dt);
 }
